@@ -74,6 +74,7 @@ function render() {
   renderKanban(turma);
   renderAlunos(turma);
   renderCommits(turma);
+  atualizarMetaSorteio(turma);
   updateTimerDisplay();
 }
 
@@ -344,22 +345,91 @@ document.getElementById('btnTimerReset').onclick = () => {
 };
 
 // Sorteador
+let sorteando = false;
+let sorteioTimeout = null;
+
+function atualizarMetaSorteio(turma = getTurma()) {
+  const metaEl = document.getElementById('sorteioMeta');
+  if (!metaEl) return;
+  const presentes = turma.alunos.filter(a => a.presente);
+  const restantes = presentes.filter(a => !turma.sorteadosIds.includes(a.id)).length;
+  metaEl.textContent = presentes.length
+    ? `${restantes} de ${presentes.length} presentes disponíveis`
+    : 'Nenhum aluno presente cadastrado';
+}
+
 document.getElementById('btnSortear').onclick = () => {
+  if (sorteando) return;
+
   const turma = getTurma();
   const disponiveis = turma.alunos.filter(a => a.presente && !turma.sorteadosIds.includes(a.id));
+  const resultEl = document.getElementById('sorteioResult');
+  const btnSortear = document.getElementById('btnSortear');
+
   if (disponiveis.length === 0) {
-    document.getElementById('sorteioResult').textContent = 'Todos já foram sorteados!';
+    resultEl.classList.remove('spinning', 'winner');
+    resultEl.textContent = 'Todos já foram sorteados!';
+    atualizarMetaSorteio(turma);
     return;
   }
+
   const escolhido = disponiveis[Math.floor(Math.random() * disponiveis.length)];
-  turma.sorteadosIds.push(escolhido.id);
-  document.getElementById('sorteioResult').textContent = escolhido.nome;
-  salvarEstado();
+  const poolVisual = turma.alunos.filter(a => a.presente);
+
+  sorteando = true;
+  btnSortear.disabled = true;
+  resultEl.classList.remove('winner');
+  resultEl.classList.add('spinning');
+
+  const duracaoTotal = 1800; // ms
+  const inicio = performance.now();
+  let ultimoIndex = -1;
+
+  function passo(agora) {
+    const progresso = Math.min((agora - inicio) / duracaoTotal, 1);
+
+    // Curva de desaceleração: começa rápido e vai espaçando as trocas
+    const intervalo = 45 + Math.pow(progresso, 2.4) * 320;
+
+    if (progresso < 1) {
+      let idx = Math.floor(Math.random() * poolVisual.length);
+      if (poolVisual.length > 1 && idx === ultimoIndex) {
+        idx = (idx + 1) % poolVisual.length;
+      }
+      ultimoIndex = idx;
+      resultEl.textContent = poolVisual[idx].nome;
+
+      sorteioTimeout = setTimeout(() => requestAnimationFrame(passo), intervalo);
+    } else {
+      turma.sorteadosIds.push(escolhido.id);
+      salvarEstado();
+
+      resultEl.classList.remove('spinning');
+      resultEl.classList.add('winner');
+      resultEl.textContent = escolhido.nome;
+      atualizarMetaSorteio(turma);
+
+      sorteando = false;
+      btnSortear.disabled = false;
+    }
+  }
+
+  requestAnimationFrame(passo);
 };
+
 document.getElementById('btnResetSorteio').onclick = () => {
-  getTurma().sorteadosIds = [];
-  document.getElementById('sorteioResult').textContent = 'Clique para sortear';
+  if (sorteando) {
+    clearTimeout(sorteioTimeout);
+    sorteando = false;
+    document.getElementById('btnSortear').disabled = false;
+  }
+  const turma = getTurma();
+  turma.sorteadosIds = [];
+  const resultEl = document.getElementById('sorteioResult');
+  resultEl.classList.remove('spinning', 'winner');
+  resultEl.textContent = 'Clique para sortear';
   salvarEstado();
+  atualizarMetaSorteio(turma);
 };
 
 // Backup JSON (Exportar para OneDrive / Arquivos)
