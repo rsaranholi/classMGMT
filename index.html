@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ClassHub" />
+  <title>ClassHub — Gestão de Sala</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="light">
+  <!-- Header estilo GitHub -->
+  <header class="gh-header">
+    <div class="header-left">
+      <svg class="gh-icon" viewBox="0 0 16 16" width="24" height="24" fill="currentColor" aria-hidden="true">
+        <path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z"></path>
+      </svg>
+      <div class="repo-selector">
+        <select id="turmaSelect" aria-label="Selecionar turma"></select>
+        <button id="btnNovaTurma" class="btn-header" title="Nova Turma">+ Turma</button>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <button id="btnPrivacidade" class="btn-header" title="Ocultar dados sensíveis ao espelhar">
+        <span id="iconPrivacidade">👁️</span> <span class="hide-sm">Privacidade</span>
+      </button>
+      <button id="btnTema" class="btn-header" title="Alternar Claro/Escuro">🌓</button>
+      <button id="btnExportar" class="btn-header" title="Exportar Backup JSON para OneDrive">⬇️ Backup</button>
+      <label for="inputImportar" class="btn-header" title="Importar Backup JSON do OneDrive" style="cursor:pointer;">
+        ⬆️ Restaurar
+      </label>
+      <input type="file" id="inputImportar" accept=".json,application/json" style="display:none;" />
+    </div>
+  </header>
+
+  <!-- Abas de Navegação -->
+  <nav class="gh-tabs">
+    <button class="tab-btn active" data-tab="overview">📄 Overview</button>
+    <button class="tab-btn" data-tab="projects">📋 Projects (Kanban)</button>
+    <button class="tab-btn" data-tab="students">👥 Contributors (<span id="countAlunos">0</span>)</button>
+    <button class="tab-btn" data-tab="commits">🕒 Commits (Diário)</button>
+  </nav>
+
+  <!-- Conteúdo Principal -->
+  <main class="container">
+    <!-- ABA 1: OVERVIEW (Pauta + Timer + Sorteador) -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="overview-grid">
+        <div class="card readme-card">
+          <div class="card-header">
+            <span>📘 <strong>README.md</strong> — Pauta da Aula</span>
+            <button id="btnAddPauta" class="btn btn-sm">+ Tópico</button>
+          </div>
+          <div id="pautaList" class="pauta-list"></div>
+          <div class="inline-form" id="formPauta" style="display:none;">
+            <input type="text" id="inputPauta" placeholder="Ex: Correção da lista 3" />
+            <button id="btnSalvarPauta" class="btn btn-primary btn-sm">Adicionar</button>
+          </div>
+        </div>
+
+        <div class="sidebar-widgets">
+          <!-- Cronômetro -->
+          <div class="card">
+            <div class="card-header">⏱️ Cronômetro</div>
+            <div class="timer-display" id="timerDisplay">15:00</div>
+            <div class="timer-presets">
+              <button class="btn btn-sm" data-min="5">5m</button>
+              <button class="btn btn-sm" data-min="10">10m</button>
+              <button class="btn btn-sm" data-min="15">15m</button>
+              <button class="btn btn-sm" data-min="25">25m</button>
+            </div>
+            <div class="timer-controls">
+              <button id="btnTimerToggle" class="btn btn-primary">Iniciar</button>
+              <button id="btnTimerReset" class="btn">Zerar</button>
+            </div>
+          </div>
+
+          <!-- Sorteador -->
+          <div class="card">
+            <div class="card-header">🎲 Sorteador (Pull Request)</div>
+            <div class="sorteio-result" id="sorteioResult">Clique para sortear</div>
+            <div class="timer-controls">
+              <button id="btnSortear" class="btn btn-primary">Sortear Aluno</button>
+              <button id="btnResetSorteio" class="btn">Limpar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: KANBAN -->
+    <section id="tab-projects" class="tab-panel">
+      <div class="kanban-toolbar">
+        <input type="text" id="inputKanban" placeholder="Nova tarefa ou grupo (ex: Grupo 2 - Seminário)" />
+        <button id="btnAddKanban" class="btn btn-primary">+ Adicionar em A Fazer</button>
+      </div>
+      <div class="kanban-board">
+        <div class="kanban-col" data-col="todo">
+          <h3>To Do (A Fazer)</h3>
+          <div class="kanban-list" id="col-todo"></div>
+        </div>
+        <div class="kanban-col" data-col="doing">
+          <h3>In Progress (Em Andamento)</h3>
+          <div class="kanban-list" id="col-doing"></div>
+        </div>
+        <div class="kanban-col" data-col="done">
+          <h3>Done (Concluído)</h3>
+          <div class="kanban-list" id="col-done"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: ALUNOS / CHAMADA -->
+    <section id="tab-students" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <span>Lista de Alunos & Chamada</span>
+          <button id="btnAddAluno" class="btn btn-primary btn-sm">+ Aluno</button>
+        </div>
+        <div class="inline-form" id="formAluno" style="display:none; padding: 12px;">
+          <input type="text" id="inputAlunoNome" placeholder="Nome do aluno(a)" />
+          <input type="text" id="inputAlunoObs" placeholder="Observação privada (opcional)" />
+          <button id="btnSalvarAluno" class="btn btn-primary btn-sm">Salvar</button>
+        </div>
+        <div id="alunosList" class="alunos-list"></div>
+      </div>
+    </section>
+
+    <!-- ABA 4: COMMITS (DIÁRIO DE CLASSE) -->
+    <section id="tab-commits" class="tab-panel">
+      <div class="card">
+        <div class="card-header">Registro de Aula (Commits)</div>
+        <div class="commit-form">
+          <input type="text" id="inputCommit" placeholder="Ex: feat: introdução a equações do 2º grau" />
+          <button id="btnAddCommit" class="btn btn-primary">Commit</button>
+        </div>
+        <div id="commitsList" class="commits-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="gh-footer">
+    <span id="statusSave">Salvo localmente no iPad</span> • Use <strong>Backup / Restaurar</strong> para sincronizar com o OneDrive.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
