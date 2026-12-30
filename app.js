@@ -48,8 +48,21 @@ function salvarEstado() {
   if (el) el.textContent = `Salvo às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
 }
 
+function normalizarTurma(turma) {
+  turma.pauta = Array.isArray(turma.pauta) ? turma.pauta : [];
+  turma.alunos = Array.isArray(turma.alunos) ? turma.alunos : [];
+  turma.sorteadosIds = Array.isArray(turma.sorteadosIds) ? turma.sorteadosIds : [];
+  turma.commits = Array.isArray(turma.commits) ? turma.commits : [];
+  turma.kanban = turma.kanban && typeof turma.kanban === 'object' ? turma.kanban : {};
+  turma.kanban.todo = Array.isArray(turma.kanban.todo) ? turma.kanban.todo : [];
+  turma.kanban.doing = Array.isArray(turma.kanban.doing) ? turma.kanban.doing : [];
+  turma.kanban.done = Array.isArray(turma.kanban.done) ? turma.kanban.done : [];
+  return turma;
+}
+
 function getTurma() {
-  return state.turmas.find(t => t.id === state.turmaAtivaId) || state.turmas[0];
+  const turma = state.turmas.find(t => t.id === state.turmaAtivaId) || state.turmas[0];
+  return normalizarTurma(turma);
 }
 
 // Renderização geral
