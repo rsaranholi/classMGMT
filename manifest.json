@@ -1,0 +1,10 @@
+{
+  "name": "ClassHub — Gestão de Sala",
+  "short_name": "ClassHub",
+  "description": "Painel estilo GitHub para gestão de turmas no iPad e lousa digital.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#24292f",
+  "orientation": "any"
+}
